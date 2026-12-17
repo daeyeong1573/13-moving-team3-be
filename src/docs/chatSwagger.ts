@@ -81,16 +81,12 @@
  *           properties:
  *             uploadUrl:
  *               type: string
- *               description: >
- *                 S3 presigned POST 대상 URL. multipart/form-data로 fields를 전부
- *                 같이 넣고(파일은 "file" 필드로 마지막에) 이 URL에 POST한다 — PUT 아님.
- *             fields:
+ *               description: presigned PUT URL (10분 만료). 파일을 본문 그대로 PUT 한다.
+ *             headers:
  *               type: object
  *               additionalProperties:
  *                 type: string
- *               description: >
- *                 POST 바디에 그대로 같이 실어야 하는 폼 필드(policy, signature, key,
- *                 Content-Type 등). 4MB 초과/MIME 불일치면 S3가 업로드 자체를 거부한다.
+ *               description: PUT 요청에 그대로 실어야 하는 헤더(Content-Type).
  *             path:
  *               type: string
  *               description: 버킷 내 저장 경로(S3 key). 업로드 성공 후 이 경로를 메시지 전송의 imagePath로 그대로 보낸다.
@@ -388,9 +384,9 @@
  *     tags: [Chat]
  *     summary: 채팅 이미지 업로드 URL 발급
  *     description: |
- *       Storage presigned 업로드 URL을 발급합니다. 클라이언트는 이 URL로 PUT 업로드한 뒤,
+ *       Storage presigned 업로드 URL을 발급합니다. 클라이언트는 이 URL에 headers를 실어 파일을 PUT 한 뒤,
  *       응답의 path를 메시지 전송(POST /chat/rooms/{estimateId}/messages)의 imagePath로 그대로 보냅니다.
- *       jpeg/png/webp, 5MB 이하만 허용되며 버킷 자체가 타입/용량이 안 맞으면 PUT을 거부합니다.
+ *       jpeg/png/webp, 4MB 이하만 허용되며 신고한 fileSize·타입과 다르면 저장소가 PUT을 거부합니다.
  *       이사 완료(COMPLETED) 후에는 발급할 수 없습니다.
  *     security:
  *       - cookieAuth: []
@@ -408,13 +404,19 @@
  *         application/json:
  *           schema:
  *             type: object
- *             required: [fileName]
+ *             required: [fileName, fileSize]
  *             properties:
  *               fileName:
  *                 type: string
  *                 minLength: 1
  *                 description: 확장자가 jpg/jpeg/png/webp 중 하나여야 한다.
  *                 example: photo.jpg
+ *               fileSize:
+ *                 type: integer
+ *                 minimum: 1
+ *                 maximum: 4194304
+ *                 description: 업로드할 파일의 바이트 크기 (File.size)
+ *                 example: 204800
  *     responses:
  *       201:
  *         description: 발급 성공
@@ -423,7 +425,7 @@
  *             schema:
  *               $ref: '#/components/schemas/ImageUploadResponse'
  *       400:
- *         description: fileName이 비어 있음 (VALIDATION_ERROR)
+ *         description: fileName·fileSize가 올바르지 않음 (VALIDATION_ERROR)
  *         content:
  *           application/json:
  *             schema:

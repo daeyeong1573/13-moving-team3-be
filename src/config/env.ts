@@ -15,6 +15,8 @@ const required = [
   'AWS_REGION',
   'AWS_PRIVATE_BUCKET_NAME',
   'CLOUDFRONT_DOMAIN',
+  // R2 를 쓰면 공개 버킷도 필요하다
+  ...(process.env.S3_ENDPOINT ? ['AWS_PUBLIC_BUCKET_NAME'] : []),
 ] as const;
 
 for (const key of required) {
@@ -68,8 +70,15 @@ export const ENV = {
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET!,
   // S3에는 비공개 원본을 저장하고, 클라이언트에는 CloudFront URL만 반환합니다.
   AWS_REGION: process.env.AWS_REGION!,
+  // S3 호환 저장소(R2) 주소. 없으면 AWS S3
+  S3_ENDPOINT: process.env.S3_ENDPOINT || undefined,
   // 팀 환경변수 이름을 S3 저장 모듈에서 사용하는 내부 이름으로 연결합니다.
   S3_BUCKET_NAME: process.env.AWS_PRIVATE_BUCKET_NAME!,
+  // 프로필 이미지 버킷. R2 는 버킷 단위로 공개되므로 채팅(비공개)과 나눈다.
+  // AWS 에서는 CloudFront 가 비공개 버킷을 보여 주므로 그대로 한 버킷을 쓴다
+  S3_PROFILE_BUCKET_NAME: process.env.S3_ENDPOINT
+    ? process.env.AWS_PUBLIC_BUCKET_NAME!
+    : process.env.AWS_PRIVATE_BUCKET_NAME!,
   CLOUDFRONT_BASE_URL: toHttpsOrigin(
     process.env.CLOUDFRONT_DOMAIN!,
     'CLOUDFRONT_DOMAIN'

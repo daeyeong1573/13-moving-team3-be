@@ -91,7 +91,7 @@ export const uploadProfileImage = async (
 
   await s3Client.send(
     new PutObjectCommand({
-      Bucket: ENV.S3_BUCKET_NAME,
+      Bucket: ENV.S3_PROFILE_BUCKET_NAME,
       Key: key,
       Body: file.buffer,
       ContentType: imageType.contentType,
@@ -116,7 +116,7 @@ export const uploadProfileImage = async (
 export const deleteProfileImageByKey = async (key: string): Promise<void> => {
   await s3Client.send(
     new DeleteObjectCommand({
-      Bucket: ENV.S3_BUCKET_NAME,
+      Bucket: ENV.S3_PROFILE_BUCKET_NAME,
       Key: key,
     })
   );

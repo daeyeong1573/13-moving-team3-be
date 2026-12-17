@@ -259,6 +259,7 @@ export const chatService = {
     return chatRepository.createImageUploadUrl({
       estimateId,
       fileName: input.fileName,
+      fileSize: input.fileSize,
     });
   },
 };

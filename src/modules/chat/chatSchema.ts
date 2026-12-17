@@ -34,8 +34,10 @@ export const sendMessageSchema = z
 export type SendMessageInput = z.infer<typeof sendMessageSchema>;
 
 // 경로에 그대로 들어가므로 확장자만 뽑아 쓴다 — '/'나 '..'가 섞여도 영향 없게.
-// MIME/크기(4MB) 전부 presigned POST의 Conditions(content-length-range, Content-Type
-// 일치)로 S3가 직접 강제한다 — 여기 정규식은 조기에 걸러주는 정도.
+// fileSize 와 확장자에서 정한 MIME 은 presigned PUT 서명에 들어가므로, 다른 크기·타입은
+// 저장소가 거부한다. 크기 상한은 여기서 막는다.
+const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB
+
 export const createImageUploadSchema = z.object({
   fileName: z
     .string('파일 이름을 입력해 주세요.')
@@ -44,6 +46,11 @@ export const createImageUploadSchema = z.object({
       /\.(jpe?g|png|webp)$/i,
       'JPEG, PNG, WEBP 이미지만 업로드할 수 있습니다.'
     ),
+  fileSize: z
+    .number('파일 크기를 입력해 주세요.')
+    .int('파일 크기는 정수여야 합니다.')
+    .positive('빈 파일은 업로드할 수 없습니다.')
+    .max(MAX_IMAGE_SIZE_BYTES, '이미지는 4MB 이하만 업로드할 수 있습니다.'),
 });
 
 export type CreateImageUploadInput = z.infer<typeof createImageUploadSchema>;

@@ -203,6 +203,7 @@ describe('chatService', () => {
           ESTIMATE_ID,
           {
             fileName: 'photo.png',
+            fileSize: 1024,
           }
         )
       ).rejects.toThrow('이사 완료 후에는 기록 조회만 가능합니다.');
