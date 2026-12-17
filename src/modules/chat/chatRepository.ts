@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { prisma } from '../../lib/prisma';
 import { s3Client } from '../../lib/s3';
 import { ENV } from '../../config/env';
@@ -14,9 +17,6 @@ import type { ChatMessage } from '../../generated/prisma/client';
 // 않는지는 별도로 확인해야 한다 (코드만으로는 보장 못 하는 인프라 설정).
 const CHAT_IMAGE_PREFIX = 'chat';
 const SIGNED_IMAGE_URL_TTL_SECONDS = 60 * 10;
-// presigned POST의 content-length-range 조건으로 강제한다 — PUT 방식(SigV4)으로는
-// 바이트 크기를 강제할 방법이 없어서 POST로 바꿨다.
-const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB
 
 const MIME_TYPE_BY_EXTENSION: Record<string, string> = {
   '.jpg': 'image/jpeg',
@@ -128,15 +128,16 @@ export const chatRepository = {
     return new Map(entries);
   },
 
-  /** 채팅 이미지 업로드용 presigned POST 발급.
+  /** 채팅 이미지 업로드용 presigned PUT 발급. (R2 는 presigned POST 를 지원하지 않는다)
    * fileName은 스키마에서 확장자 형식만 검증했을 뿐 신뢰할 수 없으니,
    * 경로에는 절대 그대로 안 쓰고 확장자만 뽑아 붙인다.
-   * PUT이 아니라 POST인 이유: content-length-range 조건으로 4MB 제한을 S3 쪽에서
-   * 직접 강제하려면 POST 정책 방식이어야 한다 (SigV4 presigned PUT엔 그 기능이 없다).
+   * Content-Length 와 Content-Type 을 서명에 넣어, 신고한 크기·타입과 다른 파일은
+   * 저장소가 거부한다. 크기 상한(4MB)은 요청 스키마에서 막는다.
    */
   createImageUploadUrl: async (input: {
     estimateId: string;
     fileName: string;
+    fileSize: number;
   }) => {
     const extension = input.fileName
       .slice(input.fileName.lastIndexOf('.'))
@@ -144,18 +145,21 @@ export const chatRepository = {
     const key = buildKey(input.estimateId, extension);
     const contentType = MIME_TYPE_BY_EXTENSION[extension];
 
-    const { url, fields } = await createPresignedPost(s3Client, {
-      Bucket: ENV.S3_BUCKET_NAME,
-      Key: key,
-      Conditions: [
-        ['content-length-range', 0, MAX_IMAGE_SIZE_BYTES],
-        ['eq', '$Content-Type', contentType],
-      ],
-      Fields: { 'Content-Type': contentType },
-      Expires: SIGNED_IMAGE_URL_TTL_SECONDS,
-    });
+    const uploadUrl = await getSignedUrl(
+      s3Client,
+      new PutObjectCommand({
+        Bucket: ENV.S3_BUCKET_NAME,
+        Key: key,
+        ContentType: contentType,
+        ContentLength: input.fileSize,
+      }),
+      {
+        expiresIn: SIGNED_IMAGE_URL_TTL_SECONDS,
+        signableHeaders: new Set(['content-type', 'content-length']),
+      }
+    );
 
-    return { uploadUrl: url, fields, path: key };
+    return { uploadUrl, headers: { 'Content-Type': contentType }, path: key };
   },
 };
 

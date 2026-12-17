@@ -44,7 +44,7 @@ Content-Type: application/json
 POST {{baseUrl}}/chat/rooms/40000000-0000-4000-8000-000000000005/image
 Content-Type: application/json
 
-{ "fileName": "room.png" }
+{ "fileName": "room.png", "fileSize": 1024 }
 
 ### 이미지 메시지 전송 — 위 응답의 path를 imagePath에 그대로 붙여넣기
 # (버킷이 private라 image_url엔 조회 시점에 새로 서명한 URL이 내려온다)
@@ -129,7 +129,7 @@ PATCH {{baseUrl}}/chat/rooms/40000000-0000-4000-8000-000000000008/read
 POST {{baseUrl}}/chat/rooms/40000000-0000-4000-8000-000000000008/image
 Content-Type: application/json
 
-{ "fileName": "late.png" }
+{ "fileName": "late.png", "fileSize": 1024 }
 
 ### 미읽음 수 조회 -> 200 (조회성 동작이라 COMPLETED에서도 허용)
 GET {{baseUrl}}/chat/rooms/40000000-0000-4000-8000-000000000008/unread-count

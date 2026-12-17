@@ -127,7 +127,7 @@ describe('/chat/rooms', () => {
 
     const upload = await agent
       .post(`/chat/rooms/${estimate.id}/image`)
-      .send({ fileName: 'photo.png' })
+      .send({ fileName: 'photo.png', fileSize: 1024 })
       .expect(403);
     expect(upload.body.error.message).toBe(
       '이사 완료 후에는 기록 조회만 가능합니다.'

@@ -8,8 +8,9 @@ S3 Client
 /*
 @ 인증 방식
 
-- access key와 secret key를 코드나 환경변수에 직접 넣지 않습니다.
-- 배포 서버(EC2)에서는 AWS SDK가 EC2에 연결된 IAM Role을 자동으로 사용합니다.
+- access key와 secret key를 코드에 직접 넣지 않습니다.
+- IAM Role 이 없는 서버(OCI 등)에서는 AWS SDK가 AWS_ACCESS_KEY_ID,
+  AWS_SECRET_ACCESS_KEY 환경변수를 자동으로 읽습니다.
 - 로컬에서는 개발자가 설정한 AWS CLI profile을 자동으로 사용합니다.
 
 @ 싱글톤
@@ -19,4 +20,8 @@ S3 Client
 */
 export const s3Client = new S3Client({
   region: ENV.AWS_REGION,
+  // 비어 있으면 AWS S3, R2 처럼 S3 호환 저장소를 쓸 때만 지정한다
+  endpoint: ENV.S3_ENDPOINT,
+  // 기본값이면 presigned PUT URL 에 빈 본문의 체크섬이 박혀 업로드가 거부된다
+  requestChecksumCalculation: 'WHEN_REQUIRED',
 });
